@@ -1,0 +1,64 @@
+{
+  "common": {
+    "welcome": "Baga Nagaan Dhuftan",
+    "login": "Seeni",
+    "register": "Galmaa'i",
+    "logout": "Ba'i",
+    "search": "Barbaadi",
+    "submit": "Ergi",
+    "cancel": "Dhiisi",
+    "save": "Olkaa'i",
+    "delete": "Haqi",
+    "edit": "Fooyyessi",
+    "close": "Cufi",
+    "loading": "Fe'aa jira...",
+    "error": "Dogoggora",
+    "success": "Milkaa'ina"
+  },
+  "nav": {
+    "home": "Mana",
+    "about": "Waa'ee Keenya",
+    "contact": "Nu Qunnamaa",
+    "products": "Meeshaalee",
+    "auctions": "Gabaa Murtii",
+    "liveShopping": "Bittaa Kallattii",
+    "dashboard": "Daashboordii"
+  },
+  "auth": {
+    "loginTitle": "Gara BIDORA Seeni",
+    "registerTitle": "Akkaawuntii Uumi",
+    "email": "Imeelii",
+    "password": "Jecha Icciitii",
+    "confirmPassword": "Jecha Icciitii Mirkaneessi",
+    "fullName": "Maqaa Guutuu",
+    "phone": "Lakkoofsa Bilbilaa",
+    "language": "Afaan Filadhu",
+    "role": "Ani barbaada",
+    "buyer": "Meeshaalee Bituu",
+    "seller": "Meeshaalee Gurguruu",
+    "forgotPassword": "Jecha Icciitii Dagatte?",
+    "noAccount": "Akkaawuntii hin qabdu?",
+    "hasAccount": "Akkaawuntii qabdaa?",
+    "signUp": "Galmaa'i",
+    "signIn": "Seeni"
+  },
+  "home": {
+    "title": "Gara BIDORA Baga Nagaan Dhuftan",
+    "subtitle": "Gabaa Afaan Lamaa Bitaafi Gurgurtaa",
+    "shopProducts": "Meeshaalee Bitadhu",
+    "liveShopping": "Bittaa Kallattii",
+    "auctions": "Gabaa Murtii",
+    "bilingual": "Afaan Lamaa"
+  },
+  "products": {
+    "title": "Meeshaalee",
+    "addToCart": "Gara Qaruuraa Ida'i",
+    "buyNow": "Amma Biti",
+    "viewDetails": "Bal'inaan Ilaali",
+    "price": "Gatii",
+    "category": "Ramaddii",
+    "seller": "Gurgurtaa",
+    "inStock": "Jira",
+    "outOfStock": "Hin Jiru"
+  }
+}

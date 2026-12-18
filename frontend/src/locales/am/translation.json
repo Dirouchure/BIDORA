@@ -1,0 +1,64 @@
+{
+  "common": {
+    "welcome": "እንኳን ደህና መጡ",
+    "login": "ግባ",
+    "register": "ተመዝገብ",
+    "logout": "ውጣ",
+    "search": "ፈልግ",
+    "submit": "ላክ",
+    "cancel": "ሰርዝ",
+    "save": "አስቀምጥ",
+    "delete": "ሰርዝ",
+    "edit": "አርትዕ",
+    "close": "ዝጋ",
+    "loading": "በመጫን ላይ...",
+    "error": "ስህተት",
+    "success": "ተሳክቷል"
+  },
+  "nav": {
+    "home": "መነሻ",
+    "about": "ስለ እኛ",
+    "contact": "አግኙን",
+    "products": "ምርቶች",
+    "auctions": "ሐራጅ",
+    "liveShopping": "ቀጥታ ግዢ",
+    "dashboard": "ዳሽቦርድ"
+  },
+  "auth": {
+    "loginTitle": "ወደ BIDORA ይግቡ",
+    "registerTitle": "መለያ ይፍጠሩ",
+    "email": "ኢሜይል",
+    "password": "የይለፍ ቃል",
+    "confirmPassword": "የይለፍ ቃል ያረጋግጡ",
+    "fullName": "ሙሉ ስም",
+    "phone": "ስልክ ቁጥር",
+    "language": "ቋንቋ ምረጥ",
+    "role": "እኔ እፈልጋለሁ",
+    "buyer": "ምርቶችን ግዛ",
+    "seller": "ምርቶችን ሸጥ",
+    "forgotPassword": "የይለፍ ቃል ረሱ?",
+    "noAccount": "መለያ የለዎትም?",
+    "hasAccount": "መለያ አለዎት?",
+    "signUp": "ተመዝገብ",
+    "signIn": "ግባ"
+  },
+  "home": {
+    "title": "እንኳን ደህና መጡ ወደ BIDORA",
+    "subtitle": "የእርስዎ ባለሁለት ቋንቋ የገበያ ቦታ ለመግዛት እና ለመሸጥ",
+    "shopProducts": "ምርቶችን ይግዙ",
+    "liveShopping": "ቀጥታ ግዢ",
+    "auctions": "ሐራጅ",
+    "bilingual": "ባለሁለት ቋንቋ ድጋፍ"
+  },
+  "products": {
+    "title": "ምርቶች",
+    "addToCart": "ወደ ጋሪ አክል",
+    "buyNow": "አሁን ግዛ",
+    "viewDetails": "ዝርዝሩን ይመልከቱ",
+    "price": "ዋጋ",
+    "category": "ምድብ",
+    "seller": "ሻጭ",
+    "inStock": "በአከፋፋይ",
+    "outOfStock": "አልቆብናል"
+  }
+}

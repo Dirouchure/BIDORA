@@ -1,0 +1,248 @@
+.language-switcher {
+  position: relative;
+  display: inline-block;
+}
+
+.language-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2d3748;
+  transition: all 0.3s ease;
+  font-family: inherit;
+}
+
+.language-button:hover {
+  border-color: #667eea;
+  background: #f7fafc;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+}
+
+.language-flag {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.language-name {
+  color: #2d3748;
+}
+
+.dropdown-arrow {
+  font-size: 10px;
+  color: #718096;
+  transition: transform 0.3s ease;
+  margin-left: 4px;
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.language-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 300px;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  border: 2px solid #e2e8f0;
+  z-index: 1000;
+  animation: dropdownSlide 0.3s ease-out;
+  overflow: hidden;
+}
+
+@keyframes dropdownSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-weight: 700;
+  font-size: 15px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.globe-icon {
+  font-size: 22px;
+}
+
+.language-list {
+  padding: 10px;
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  padding: 14px 16px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: inherit;
+  margin-bottom: 6px;
+}
+
+.language-option:last-child {
+  margin-bottom: 0;
+}
+
+.language-option:hover {
+  background: #f7fafc;
+  border-color: #e2e8f0;
+  transform: translateX(5px);
+}
+
+.language-option.active {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  border-color: #667eea;
+}
+
+.option-flag {
+  font-size: 28px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.option-text {
+  flex: 1;
+  text-align: left;
+}
+
+.option-native {
+  font-size: 16px;
+  font-weight: 700;
+  color: #2d3748;
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+.option-english {
+  font-size: 13px;
+  color: #718096;
+  line-height: 1;
+}
+
+.check-icon {
+  font-size: 20px;
+  color: #667eea;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.dropdown-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #f7fafc;
+  border-top: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #718096;
+}
+
+.info-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .language-dropdown {
+    right: auto;
+    left: 0;
+    min-width: 280px;
+  }
+
+  .language-button {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .language-name {
+    display: none;
+  }
+
+  .language-flag {
+    font-size: 24px;
+  }
+}
+
+/* Dark mode support (optional) */
+@media (prefers-color-scheme: dark) {
+  .language-button {
+    background: #2d3748;
+    border-color: #4a5568;
+    color: white;
+  }
+
+  .language-button:hover {
+    background: #374151;
+    border-color: #667eea;
+  }
+
+  .language-dropdown {
+    background: #2d3748;
+    border-color: #4a5568;
+  }
+
+  .language-option:hover {
+    background: #374151;
+    border-color: #4a5568;
+  }
+
+  .option-native {
+    color: white;
+  }
+
+  .option-english {
+    color: #a0aec0;
+  }
+
+  .dropdown-footer {
+    background: #1a202c;
+    border-top-color: #4a5568;
+    color: #a0aec0;
+  }
+}
+
+/* RTL Support (for future use) */
+[dir="rtl"] .language-switcher {
+  direction: rtl;
+}
+
+[dir="rtl"] .language-dropdown {
+  right: auto;
+  left: 0;
+}
+
+[dir="rtl"] .language-option {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .option-text {
+  text-align: right;
+}

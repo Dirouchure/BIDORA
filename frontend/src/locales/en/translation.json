@@ -1,0 +1,64 @@
+{
+  "common": {
+    "welcome": "Welcome",
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout",
+    "search": "Search",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "contact": "Contact",
+    "products": "Products",
+    "auctions": "Auctions",
+    "liveShopping": "Live Shopping",
+    "dashboard": "Dashboard"
+  },
+  "auth": {
+    "loginTitle": "Login to BIDORA",
+    "registerTitle": "Create Account",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "fullName": "Full Name",
+    "phone": "Phone Number",
+    "language": "Preferred Language",
+    "role": "I want to",
+    "buyer": "Buy Products",
+    "seller": "Sell Products",
+    "forgotPassword": "Forgot Password?",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "signUp": "Sign Up",
+    "signIn": "Sign In"
+  },
+  "home": {
+    "title": "Welcome to BIDORA",
+    "subtitle": "Your Bilingual Marketplace for Buying and Selling",
+    "shopProducts": "Shop Products",
+    "liveShopping": "Live Shopping",
+    "auctions": "Auctions",
+    "bilingual": "Bilingual Support"
+  },
+  "products": {
+    "title": "Products",
+    "addToCart": "Add to Cart",
+    "buyNow": "Buy Now",
+    "viewDetails": "View Details",
+    "price": "Price",
+    "category": "Category",
+    "seller": "Seller",
+    "inStock": "In Stock",
+    "outOfStock": "Out of Stock"
+  }
+}

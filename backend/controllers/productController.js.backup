@@ -1,0 +1,440 @@
+/**
+ * Product Controller - Fixed for BIDORA Database Schema
+ */
+
+const { sql, getPool } = require('../config/db');
+
+/**
+ * Get all products with filters
+ */
+async function getAllProducts(req, res) {
+  try {
+    const pool = await getPool();
+    
+    // Build query based on filters
+    let query = `
+      SELECT 
+        p.ProductID,
+        p.ProductName,
+        p.Description,
+        p.Price,
+        p.StockQuantity,
+        p.CategoryID,
+        p.Condition,
+        p.ImageURL,
+        p.Rating,
+        p.ReviewCount,
+        p.SoldCount,
+        p.CreatedAt
+      FROM Products p
+      WHERE p.IsActive = 1
+    `;
+    
+    const request = pool.request();
+    
+    // Apply filters
+    if (req.query.search) {
+      query += ` AND (p.ProductName LIKE @search OR p.Description LIKE @search)`;
+      request.input('search', sql.NVarChar, `%${req.query.search}%`);
+    }
+    
+    if (req.query.category) {
+      query += ` AND p.CategoryID = @category`;
+      request.input('category', sql.Int, parseInt(req.query.category));
+    }
+    
+    if (req.query.minPrice) {
+      query += ` AND p.Price >= @minPrice`;
+      request.input('minPrice', sql.Decimal(10, 2), parseFloat(req.query.minPrice));
+    }
+    
+    if (req.query.maxPrice) {
+      query += ` AND p.Price <= @maxPrice`;
+      request.input('maxPrice', sql.Decimal(10, 2), parseFloat(req.query.maxPrice));
+    }
+    
+    // Apply sorting
+    const sortBy = req.query.sortBy || 'newest';
+    switch (sortBy) {
+      case 'price-low':
+        query += ` ORDER BY p.Price ASC`;
+        break;
+      case 'price-high':
+        query += ` ORDER BY p.Price DESC`;
+        break;
+      case 'popular':
+        query += ` ORDER BY p.SoldCount DESC`;
+        break;
+      case 'rating':
+        query += ` ORDER BY p.Rating DESC`;
+        break;
+      case 'newest':
+      default:
+        query += ` ORDER BY p.CreatedAt DESC`;
+        break;
+    }
+    
+    const result = await request.query(query);
+    
+    res.json({
+      success: true,
+      products: result.recordset,
+      count: result.recordset.length
+    });
+    
+  } catch (err) {
+    console.error('Error fetching products:', err);
+    
+    if (err.number === 207) {
+      // Column doesn't exist
+      return res.status(500).json({ 
+        error: 'Database schema issue. Please run SETUP_DATABASE_COMPLETE.sql',
+        details: err.message
+      });
+    }
+    
+    if (err.number === 208) {
+      // Table doesn't exist
+      return res.status(500).json({ 
+        error: 'Products table not found. Please run SETUP_DATABASE_COMPLETE.sql'
+      });
+    }
+    
+    res.status(500).json({ error: 'Failed to fetch products' });
+  }
+}
+
+/**
+ * Get single product by ID
+ */
+async function getProductById(req, res) {
+  try {
+    const pool = await getPool();
+    const { id } = req.params;
+    
+    const result = await pool
+      .request()
+      .input('id', sql.Int, parseInt(id))
+      .query(`
+        SELECT 
+          p.ProductID,
+          p.ProductName,
+          p.Description,
+          p.Price,
+          p.StockQuantity,
+          p.CategoryID,
+          p.Condition,
+          p.Rating,
+          p.ReviewCount,
+          p.SoldCount,
+          p.CreatedAt,
+          c.CategoryName,
+          u.FullName AS SellerName,
+          u.UserID AS SellerID
+        FROM Products p
+        LEFT JOIN Categories c ON p.CategoryID = c.CategoryID
+        LEFT JOIN Users u ON p.SellerID = u.UserID
+        WHERE p.ProductID = @id AND p.IsActive = 1
+      `);
+    
+    if (result.recordset.length === 0) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    
+    // Get product images
+    const images = await pool
+      .request()
+      .input('productId', sql.Int, parseInt(id))
+      .query(`
+        SELECT ImageID, ImageURL, IsPrimary
+        FROM Product_Images
+        WHERE ProductID = @productId
+        ORDER BY IsPrimary DESC, ImageID
+      `);
+    
+    const product = result.recordset[0];
+    product.images = images.recordset;
+    product.ImageURL = images.recordset.find(img => img.IsPrimary)?.ImageURL || images.recordset[0]?.ImageURL;
+    
+    res.json({
+      success: true,
+      product
+    });
+    
+  } catch (err) {
+    console.error('Error fetching product:', err);
+    res.status(500).json({ error: 'Failed to fetch product details' });
+  }
+}
+
+/**
+ * Create new product (Seller only)
+ */
+async function createProduct(req, res) {
+  try {
+    const pool = await getPool();
+    const { 
+      productName, 
+      description, 
+      price, 
+      stockQuantity, 
+      categoryId,
+      condition 
+    } = req.body;
+    
+    // Validation
+    if (!productName || !price || !categoryId) {
+      return res.status(400).json({ 
+        error: 'Product name, price, and category are required' 
+      });
+    }
+    
+    // Get seller ID from authenticated user
+    const sellerId = req.user?.userId || 1; // Default to 1 for testing
+    
+    const result = await pool
+      .request()
+      .input('productName', sql.NVarChar(255), productName)
+      .input('description', sql.NVarChar(sql.MAX), description)
+      .input('price', sql.Decimal(10, 2), parseFloat(price))
+      .input('stockQuantity', sql.Int, parseInt(stockQuantity) || 0)
+      .input('categoryId', sql.Int, parseInt(categoryId))
+      .input('sellerId', sql.Int, sellerId)
+      .input('condition', sql.NVarChar(50), condition || 'New')
+      .query(`
+        INSERT INTO Products (
+          ProductName, Description, Price, StockQuantity, 
+          CategoryID, SellerID, Condition, IsActive
+        )
+        OUTPUT INSERTED.ProductID
+        VALUES (
+          @productName, @description, @price, @stockQuantity,
+          @categoryId, @sellerId, @condition, 1
+        )
+      `);
+    
+    const productId = result.recordset[0].ProductID;
+    
+    res.status(201).json({
+      success: true,
+      message: 'Product created successfully',
+      productId
+    });
+    
+  } catch (err) {
+    console.error('Error creating product:', err);
+    res.status(500).json({ error: 'Failed to create product' });
+  }
+}
+
+/**
+ * Update product
+ */
+async function updateProduct(req, res) {
+  try {
+    const pool = await getPool();
+    const { id } = req.params;
+    const { 
+      productName, 
+      description, 
+      price, 
+      stockQuantity, 
+      categoryId,
+      condition 
+    } = req.body;
+    
+    await pool
+      .request()
+      .input('id', sql.Int, parseInt(id))
+      .input('productName', sql.NVarChar(255), productName)
+      .input('description', sql.NVarChar(sql.MAX), description)
+      .input('price', sql.Decimal(10, 2), parseFloat(price))
+      .input('stockQuantity', sql.Int, parseInt(stockQuantity))
+      .input('categoryId', sql.Int, parseInt(categoryId))
+      .input('condition', sql.NVarChar(50), condition)
+      .query(`
+        UPDATE Products
+        SET 
+          ProductName = @productName,
+          Description = @description,
+          Price = @price,
+          StockQuantity = @stockQuantity,
+          CategoryID = @categoryId,
+          Condition = @condition,
+          UpdatedAt = GETDATE()
+        WHERE ProductID = @id
+      `);
+    
+    res.json({
+      success: true,
+      message: 'Product updated successfully'
+    });
+    
+  } catch (err) {
+    console.error('Error updating product:', err);
+    res.status(500).json({ error: 'Failed to update product' });
+  }
+}
+
+/**
+ * Delete product
+ */
+async function deleteProduct(req, res) {
+  try {
+    const pool = await getPool();
+    const { id } = req.params;
+    
+    // Soft delete
+    await pool
+      .request()
+      .input('id', sql.Int, parseInt(id))
+      .query(`
+        UPDATE Products
+        SET IsActive = 0, UpdatedAt = GETDATE()
+        WHERE ProductID = @id
+      `);
+    
+    res.json({
+      success: true,
+      message: 'Product deleted successfully'
+    });
+    
+  } catch (err) {
+    console.error('Error deleting product:', err);
+    res.status(500).json({ error: 'Failed to delete product' });
+  }
+}
+
+/**
+ * Search products
+ */
+async function searchProducts(req, res) {
+  try {
+    const pool = await getPool();
+    const { q } = req.query;
+    
+    if (!q || q.trim() === '') {
+      return res.status(400).json({ error: 'Search query is required' });
+    }
+    
+    const result = await pool
+      .request()
+      .input('search', sql.NVarChar, `%${q.trim()}%`)
+      .query(`
+        SELECT 
+          p.ProductID,
+          p.ProductName,
+          p.Description,
+          p.Price,
+          p.StockQuantity,
+          p.Rating,
+          c.CategoryName,
+          (SELECT TOP 1 ImageURL FROM Product_Images WHERE ProductID = p.ProductID) AS ImageURL
+        FROM Products p
+        LEFT JOIN Categories c ON p.CategoryID = c.CategoryID
+        WHERE p.IsActive = 1
+          AND (p.ProductName LIKE @search OR p.Description LIKE @search)
+        ORDER BY p.CreatedAt DESC
+      `);
+    
+    res.json({
+      success: true,
+      products: result.recordset,
+      count: result.recordset.length
+    });
+    
+  } catch (err) {
+    console.error('Error searching products:', err);
+    res.status(500).json({ error: 'Failed to search products' });
+  }
+}
+
+/**
+ * Get products by category
+ */
+async function getProductsByCategory(req, res) {
+  try {
+    const pool = await getPool();
+    const { categoryId } = req.params;
+    
+    const result = await pool
+      .request()
+      .input('categoryId', sql.Int, parseInt(categoryId))
+      .query(`
+        SELECT 
+          p.ProductID,
+          p.ProductName,
+          p.Description,
+          p.Price,
+          p.StockQuantity,
+          p.Rating,
+          c.CategoryName,
+          (SELECT TOP 1 ImageURL FROM Product_Images WHERE ProductID = p.ProductID) AS ImageURL
+        FROM Products p
+        LEFT JOIN Categories c ON p.CategoryID = c.CategoryID
+        WHERE p.IsActive = 1 AND p.CategoryID = @categoryId
+        ORDER BY p.CreatedAt DESC
+      `);
+    
+    res.json({
+      success: true,
+      products: result.recordset,
+      count: result.recordset.length
+    });
+    
+  } catch (err) {
+    console.error('Error fetching category products:', err);
+    res.status(500).json({ error: 'Failed to fetch products' });
+  }
+}
+
+/**
+ * Get seller's products
+ */
+async function getSellerProducts(req, res) {
+  try {
+    const pool = await getPool();
+    const { sellerId } = req.params;
+    
+    const result = await pool
+      .request()
+      .input('sellerId', sql.Int, parseInt(sellerId))
+      .query(`
+        SELECT 
+          p.ProductID,
+          p.ProductName,
+          p.Description,
+          p.Price,
+          p.StockQuantity,
+          p.Rating,
+          p.IsActive,
+          c.CategoryName,
+          (SELECT TOP 1 ImageURL FROM Product_Images WHERE ProductID = p.ProductID) AS ImageURL
+        FROM Products p
+        LEFT JOIN Categories c ON p.CategoryID = c.CategoryID
+        WHERE p.SellerID = @sellerId
+        ORDER BY p.CreatedAt DESC
+      `);
+    
+    res.json({
+      success: true,
+      products: result.recordset,
+      count: result.recordset.length
+    });
+    
+  } catch (err) {
+    console.error('Error fetching seller products:', err);
+    res.status(500).json({ error: 'Failed to fetch products' });
+  }
+}
+
+module.exports = {
+  getAllProducts,
+  getProductById,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  searchProducts,
+  getProductsByCategory,
+  getSellerProducts
+};

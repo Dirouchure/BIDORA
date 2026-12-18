@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Products to BIDORA</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .container {
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+        }
+        p {
+            color: #666;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+        button {
+            width: 100%;
+            padding: 1.25rem 2rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 1rem;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        #status {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            display: none;
+        }
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 2px solid #10b981;
+        }
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #ef4444;
+        }
+        .loading {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 2px solid #3b82f6;
+        }
+        .log {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f3f4f6;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            font-family: 'Courier New', monospace;
+        }
+        .log div {
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            border-left: 3px solid #667eea;
+            padding-left: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛍️ Add Products to BIDORA</h1>
+        <p>Click the button below to add 10 sample products to your database. Make sure the backend server is running on <strong>http://localhost:5000</strong></p>
+        
+        <button id="addBtn" onclick="addProducts()">
+            🚀 Add 10 Sample Products
+        </button>
+        
+        <div id="status"></div>
+        <div id="log" class="log" style="display: none;"></div>
+    </div>
+
+    <script>
+        const products = [
+            { name: 'Apple iPhone 14 Pro', description: 'Latest iPhone with A16 Bionic chip, 48MP camera', price: 45000, stock: 15, category: 1, condition: 'New', image: 'https://images.unsplash.com/photo-1678685888221-cda773a3dcdb?w=500', rating: 4.8, reviews: 234, sold: 89 },
+            { name: 'Samsung Galaxy S23 Ultra', description: 'Flagship Android phone with 200MP camera', price: 42000, stock: 20, category: 1, condition: 'New', image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=500', rating: 4.7, reviews: 189, sold: 67 },
+            { name: 'MacBook Air M2', description: 'Thin and light laptop with M2 chip', price: 65000, stock: 10, category: 1, condition: 'New', image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500', rating: 4.9, reviews: 456, sold: 123 },
+            { name: 'Sony WH-1000XM5', description: 'Premium noise-cancelling wireless headphones', price: 15000, stock: 30, category: 1, condition: 'New', image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?w=500', rating: 4.8, reviews: 567, sold: 234 },
+            { name: 'Nike Air Max 270', description: 'Comfortable running shoes with Air Max cushioning', price: 5500, stock: 50, category: 2, condition: 'New', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500', rating: 4.6, reviews: 890, sold: 456 },
+            { name: 'Levis 501 Original Jeans', description: 'Classic straight-fit jeans, 100% cotton denim', price: 2800, stock: 100, category: 2, condition: 'New', image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=500', rating: 4.7, reviews: 1234, sold: 789 },
+            { name: 'Adidas Ultraboost 22', description: 'High-performance running shoes', price: 6500, stock: 40, category: 2, condition: 'New', image: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=500', rating: 4.8, reviews: 567, sold: 234 },
+            { name: 'IKEA MALM Bed Frame', description: 'Modern bed frame, Queen size', price: 12000, stock: 15, category: 3, condition: 'New', image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=500', rating: 4.5, reviews: 234, sold: 89 },
+            { name: 'KitchenAid Stand Mixer', description: 'Professional 5-quart stand mixer with 10 speeds', price: 18000, stock: 20, category: 3, condition: 'New', image: 'https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=500', rating: 4.9, reviews: 567, sold: 345 },
+            { name: 'Yoga Mat Premium', description: 'Non-slip exercise mat, 6mm thick', price: 1500, stock: 80, category: 4, condition: 'New', image: 'https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?w=500', rating: 4.6, reviews: 345, sold: 234 }
+        ];
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = type;
+            status.style.display = 'block';
+        }
+
+        function addLog(message) {
+            const log = document.getElementById('log');
+            log.style.display = 'block';
+            const entry = document.createElement('div');
+            entry.textContent = message;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function addProducts() {
+            const btn = document.getElementById('addBtn');
+            btn.disabled = true;
+            document.getElementById('log').innerHTML = '';
+            
+            showStatus('🔄 Adding products to database...', 'loading');
+            addLog('Starting process...');
+
+            try {
+                // Test backend connection
+                addLog('Testing backend connection...');
+                const testResponse = await fetch('http://localhost:5000/api/products');
+                if (!testResponse.ok) {
+                    throw new Error('Backend not responding. Make sure it\'s running on port 5000');
+                }
+                addLog('✅ Backend is running');
+
+                // Note: This is a simplified version. In production, you would need:
+                // 1. Admin authentication
+                // 2. Proper API endpoint for bulk insert
+                // 3. Better error handling
+
+                showStatus('⚠️ Feature requires backend API endpoint. Please use SQL Script or Node.js script instead.', 'error');
+                addLog('ℹ️ Use one of these methods:');
+                addLog('1. Run: cd backend && node add-products-direct.js');
+                addLog('2. Or run SQL script in SSMS: database/ADD_PRODUCTS_WITH_IMAGES.sql');
+                
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+                addLog('❌ ' + error.message);
+                
+                if (error.message.includes('Failed to fetch')) {
+                    addLog('💡 Solution: Start backend server with: cd backend && node server.js');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Check backend status on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('http://localhost:5000/api/products');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.count > 0) {
+                        showStatus(`✅ Found ${data.count} products in database. Backend is running!`, 'success');
+                    } else {
+                        showStatus('⚠️ Backend running but no products found. Click button to add products.', 'loading');
+                    }
+                }
+            } catch (error) {
+                showStatus('❌ Backend server not running. Start it with: cd backend && node server.js', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

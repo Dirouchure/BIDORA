@@ -1,0 +1,123 @@
+{
+  "common": {
+    "welcome": "እንኳን ደህና መጡ",
+    "hello": "ሰላም",
+    "yes": "አዎ",
+    "no": "አይ",
+    "ok": "እሺ",
+    "cancel": "ሰርዝ",
+    "save": "አስቀምጥ",
+    "delete": "ሰርዝ",
+    "edit": "አስተካክል",
+    "back": "ተመለስ",
+    "next": "ቀጥል",
+    "close": "ዝጋ",
+    "search": "ፈልግ",
+    "loading": "በመጫን ላይ...",
+    "error": "ስህተት",
+    "success": "ተሳክቷል"
+  },
+  "nav": {
+    "home": "መነሻ",
+    "products": "ምርቶች",
+    "auctions": "ጨረታ",
+    "live_shopping": "የቀጥታ ግብይት",
+    "about": "ስለ እኛ",
+    "contact": "አግኙን",
+    "cart": "ጋሪ",
+    "login": "ግባ",
+    "register": "ተመዝገብ",
+    "logout": "ውጣ"
+  },
+  "auth": {
+    "login_title": "ወደ BIDORA ይግቡ",
+    "register_title": "አካውንት ይፍጠሩ",
+    "email": "ኢሜይል",
+    "password": "የይለፍ ቃል",
+    "confirm_password": "የይለፍ ቃልን አረጋግጥ",
+    "full_name": "ሙሉ ስም",
+    "phone_number": "ስልክ ቁጥር",
+    "remember_me": "አስታውሰኝ",
+    "forgot_password": "የይለፍ ቃል ረሱ?",
+    "login_button": "ግባ",
+    "register_button": "ተመዝገብ",
+    "already_have_account": "አስቀድሞ አካውንት አለዎት?",
+    "dont_have_account": "አካውንት የለዎትም?",
+    "login_here": "እዚህ ይግቡ",
+    "register_here": "እዚህ ይመዝገቡ"
+  },
+  "products": {
+    "title": "ምርቶች",
+    "search_placeholder": "ምርቶችን ይፈልጉ...",
+    "filter": "ማጣሪያ",
+    "sort_by": "ደርድር በ",
+    "category": "ምድብ",
+    "price_range": "የዋጋ ክልል",
+    "min_price": "ዝቅተኛ ዋጋ",
+    "max_price": "ከፍተኛ ዋጋ",
+    "in_stock": "በአቅርቦት ላይ",
+    "out_of_stock": "ከአቅርቦት ውጭ",
+    "add_to_cart": "ወደ ጋሪ ጨምር",
+    "view_details": "ዝርዝር ይመልከቱ",
+    "new": "አዲስ",
+    "rating": "ደረጃ",
+    "reviews": "ግምገማዎች",
+    "sold": "ተሽጧል",
+    "price": "ዋጋ",
+    "etb": "ብር"
+  },
+  "cart": {
+    "title": "የግዢ ጋሪ",
+    "empty": "ጋሪዎ ባዶ ነው",
+    "continue_shopping": "ግብይትን ቀጥል",
+    "subtotal": "ንዑስ ድምር",
+    "total": "ጠቅላላ",
+    "checkout": "ወደ ክፍያ",
+    "remove": "አስወግድ",
+    "quantity": "ብዛት",
+    "update": "አዘምን"
+  },
+  "checkout": {
+    "title": "ክፍያ",
+    "shipping_address": "የመላኪያ አድራሻ",
+    "payment_method": "የክፍያ ዘዴ",
+    "review_order": "ትዕዛዝን ይገምግሙ",
+    "place_order": "ትዕዛዝ ይስጡ",
+    "order_summary": "የትዕዛዝ ማጠቃለያ"
+  },
+  "payment": {
+    "choose_method": "የክፍያ ዘዴ ይምረጡ",
+    "telebirr": "ቴሌብር",
+    "cbe_birr": "ሲቢኢ ብር",
+    "ebirr": "ኢ-ብር",
+    "awash_birr": "አዋሽ ብር",
+    "amole": "አሞሌ",
+    "mpesa": "ኤም-ፔሳ",
+    "pay_now": "አሁን ይክፈሉ",
+    "payment_successful": "ክፍያ ተሳክቷል",
+    "payment_failed": "ክፍያ አልተሳካም"
+  },
+  "seller": {
+    "dashboard": "የሻጭ ዳሽቦርድ",
+    "my_products": "የእኔ ምርቶች",
+    "add_product": "ምርት ጨምር",
+    "orders": "ትዕዛዞች",
+    "sales": "ሽያጭ",
+    "earnings": "ገቢ"
+  },
+  "messages": {
+    "success_add_cart": "ምርቱ ወደ ጋሪ ታክሏል",
+    "success_register": "ምዝገባ ተሳክቷል!",
+    "success_login": "በተሳካ ሁኔታ ገብተዋል!",
+    "error_login": "ኢሜይል ወይም የይለፍ ቃል ልክ አይደለም",
+    "error_register": "ምዝገባ አልተሳካም። እባክዎ እንደገና ይሞክሩ።"
+  },
+  "footer": {
+    "about_us": "ስለ እኛ",
+    "contact_us": "አግኙን",
+    "terms": "ውሎች",
+    "privacy": "ግላዊነት",
+    "help": "እገዛ",
+    "follow_us": "ተከተሉን"
+  }
+}
