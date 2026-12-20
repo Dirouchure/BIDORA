@@ -162,7 +162,10 @@ function Products() {
   }
 
   const handleCategoryChange = (e) => {
-    setFilters({ ...filters, category: e.target.value })
+    const category = e.target.value
+    setFilters((previous) => ({ ...previous, category }))
+    setCurrentPage(1)
+    setDebouncedFilters((previous) => ({ ...previous, category }))
   }
 
   const clearFilters = () => {
@@ -309,6 +312,28 @@ function Products() {
               >
                 🔄 Reset All
               </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+              <button
+                type="button"
+                onClick={() => handleCategoryChange({ target: { value: '' } })}
+                className={filters.category === '' ? '' : 'outline'}
+                style={{ padding: '0.55rem 1rem' }}
+              >
+                All
+              </button>
+              {categories.map((category) => (
+                <button
+                  type="button"
+                  key={`chip-${category.id}`}
+                  onClick={() => handleCategoryChange({ target: { value: String(category.id) } })}
+                  className={String(filters.category) === String(category.id) ? '' : 'outline'}
+                  style={{ padding: '0.55rem 1rem' }}
+                >
+                  {category.name}
+                </button>
+              ))}
             </div>
 
             <div style={{

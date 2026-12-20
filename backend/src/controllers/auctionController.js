@@ -110,6 +110,76 @@ async function createAuction(req, res) {
  * Get active auctions
  * GET /api/auctions/active
  */
+async function getAuctions(req, res) {
+  const status = String(req.query.status || 'active').toLowerCase();
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+  const offset = (page - 1) * limit;
+  const statusMap = {
+    active: 'Active',
+    upcoming: 'Scheduled',
+    scheduled: 'Scheduled',
+    closed: 'Closed',
+  };
+  const auctionStatus = statusMap[status];
+
+  try {
+    const pool = await getPool();
+    const request = pool.request()
+      .input('Status', sql.NVarChar(20), auctionStatus || 'Active')
+      .input('Offset', sql.Int, offset)
+      .input('Limit', sql.Int, limit);
+
+    const result = await request.query(`
+      SELECT
+        a.*,
+        p.ProductName,
+        p.ProductNameOromoo,
+        p.Description,
+        p.DescriptionOromoo,
+        p.ImageURL,
+        c.CategoryName,
+        c.CategoryNameOromoo,
+        s.BusinessName,
+        s.BusinessNameOromoo,
+        s.Rating AS SellerRating,
+        CASE
+          WHEN a.CurrentBid IS NULL THEN a.StartingPrice
+          ELSE a.CurrentBid
+        END AS CurrentBid,
+        CASE
+          WHEN a.CurrentBid IS NULL THEN a.StartingPrice + a.MinimumBidIncrement
+          ELSE a.CurrentBid + a.MinimumBidIncrement
+        END AS NextMinimumBid,
+        DATEDIFF(MINUTE, GETDATE(), a.EndTime) AS MinutesRemaining
+      FROM Auctions a
+      JOIN Products p ON p.ProductID = a.ProductID
+      LEFT JOIN Categories c ON c.CategoryID = p.CategoryID
+      LEFT JOIN Seller_Profiles s ON s.SellerID = a.SellerID
+      WHERE a.AuctionStatus = @Status
+      ORDER BY
+        CASE WHEN @Status = 'Active' THEN a.EndTime END ASC,
+        a.CreatedAt DESC
+      OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
+    `);
+
+    const count = await pool.request()
+      .input('Status', sql.NVarChar(20), auctionStatus || 'Active')
+      .query('SELECT COUNT(*) AS Total FROM Auctions WHERE AuctionStatus = @Status');
+
+    res.json({
+      success: true,
+      auctions: result.recordset,
+      total: count.recordset[0].Total,
+      page,
+      limit,
+    });
+  } catch (error) {
+    console.error('Error fetching auctions:', error);
+    res.status(500).json({ error: 'Failed to load auctions' });
+  }
+}
+
 async function getActiveAuctions(req, res) {
   const { categoryId, sortBy = 'EndingSoon', page = 1, limit = 20 } = req.query;
   const offset = (page - 1) * limit;
@@ -703,6 +773,7 @@ async function processAuctionClosures(req, res) {
 
 module.exports = {
   createAuction,
+  getAuctions,
   getActiveAuctions,
   getAuctionById,
   placeBid,

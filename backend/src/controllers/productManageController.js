@@ -23,7 +23,7 @@ async function ownProduct(req, res, next) {
     if (!product) {
       return res.status(404).json({ error: 'Product not found' });
     }
-    if (product.seller_id !== req.user.user_id) {
+    if (!req.user.roles.includes('admin') && product.seller_id !== req.user.user_id) {
       return res.status(403).json({ error: 'You can only change your own products' });
     }
     req.product = product;

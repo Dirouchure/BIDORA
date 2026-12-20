@@ -84,7 +84,7 @@ function Dashboard() {
       }
 
       if (activeRole === 'admin') {
-        const res = await productService.getAllProducts()
+        const res = await productService.getAllProducts({ limit: 50 })
         const list = res.products || []
         setProducts(list)
         setTotalCatalogCount(list.length)
@@ -225,6 +225,7 @@ function Dashboard() {
       await productService.deleteProduct(product.ProductID)
       setProducts((prev) => prev.filter((p) => p.ProductID !== product.ProductID))
       setStatusMessage(`✅ "${label}" removed from active listings.`)
+      await loadDashboardData()
     } catch (err) {
       console.error('Error deleting product:', err)
       setError(err.response?.data?.error || err.response?.data?.message || 'Failed to delete product.')

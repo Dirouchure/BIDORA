@@ -11,15 +11,15 @@ const { authenticate, authorizeRoles } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 
 const router = express.Router();
-const seller = [authenticate, authorizeRoles('seller')];
+const productManager = [authenticate, authorizeRoles('seller', 'admin')];
 
 router.get('/', listProducts);
-router.get('/mine', ...seller, myProducts); // must stay above '/:id'
+router.get('/mine', ...productManager, myProducts); // must stay above '/:id'
 router.get('/:id', getProduct);
 
-router.post('/', ...seller, upload.single('image'), createProduct);
-router.put('/:id', ...seller, ownProduct, upload.single('image'), updateProduct);
-router.delete('/:id', ...seller, ownProduct, deactivateProduct);
-router.post('/:id/images', ...seller, ownProduct, upload.array('images', 5), addImages);
+router.post('/', ...productManager, upload.single('image'), createProduct);
+router.put('/:id', ...productManager, ownProduct, upload.single('image'), updateProduct);
+router.delete('/:id', ...productManager, ownProduct, deactivateProduct);
+router.post('/:id/images', ...productManager, ownProduct, upload.array('images', 5), addImages);
 
 module.exports = router;

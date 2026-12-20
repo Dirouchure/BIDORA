@@ -26,7 +26,7 @@ const auctionService = {
   // Place a bid on an auction
   placeBid: async (auctionId, bidData) => {
     try {
-      const response = await api.post(`/auctions/${auctionId}/bids`, bidData)
+      const response = await api.post(`/auctions/${auctionId}/bid`, bidData)
       return response.data
     } catch (error) {
       console.error('Error placing bid:', error)

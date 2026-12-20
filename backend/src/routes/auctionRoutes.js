@@ -8,6 +8,7 @@ const router = express.Router();
 const { authenticate } = require('../middleware/auth');
 const {
   createAuction,
+  getAuctions,
   getActiveAuctions,
   getAuctionById,
   placeBid,
@@ -17,6 +18,8 @@ const {
   cancelAuction,
   processAuctionClosures
 } = require('../controllers/auctionController');
+
+router.get('/', getAuctions);
 
 /**
  * GET /api/auctions/active

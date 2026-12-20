@@ -127,6 +127,13 @@ async function listProducts(req, res) {
   if (Number.isInteger(categoryId)) {
     request.input('category_id', sql.Int, categoryId);
     where.push('p.CategoryID = @category_id');
+  } else if (req.query.category_name && req.query.category_name.trim()) {
+    request.input('category_name', sql.NVarChar(100), req.query.category_name.trim());
+    where.push(`p.CategoryID = (
+      SELECT TOP 1 c.CategoryID FROM Categories c
+      WHERE c.IsActive = 1
+        AND (c.CategoryName = @category_name OR c.CategoryNameOromoo = @category_name)
+    )`);
   }
   const minPrice = Number(req.query.min_price);
   if (req.query.min_price && minPrice >= 0) {
