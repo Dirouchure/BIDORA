@@ -1,11 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { useLanguage } from '../contexts/LanguageContext'
-
 function Home() {
-  const { t } = useLanguage()
   const [currentSlide, setCurrentSlide] = useState(0)
-  const [stats, setStats] = useState({
+  const [stats] = useState({
     products: 1000,
     sellers: 150,
     orders: 5000

@@ -45,6 +45,7 @@ app.use('/api/auctions', require('./routes/auctionRoutes'));
 app.use('/api/live-shopping', require('./routes/liveShoppingRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/reviews', require('./routes/reviewRoutes'));
+app.use('/api/wishlist', require('./routes/wishlistRoutes'));
 
 // error handler (must be last): upload errors and unexpected errors
 app.use((err, req, res, next) => {

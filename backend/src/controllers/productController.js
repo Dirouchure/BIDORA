@@ -6,6 +6,25 @@ const CONDITIONS = ['new', 'used', 'refurbished'];
 // ---------- Seller: create a product (FR-023 to FR-030) ----------
 async function createProduct(req, res) {
   const body = req.body || {};
+  if (body.ProductName !== undefined) {
+    body.category_id = body.CategoryID;
+    body.price = body.Price;
+    body.stock_quantity = body.StockQuantity;
+    const conditionText = String(body.Condition || 'New').toLowerCase();
+    body.item_condition = conditionText.includes('used')
+      ? 'used'
+      : conditionText.includes('refurb')
+        ? 'refurbished'
+        : 'new';
+    body.original_language = 'en';
+    body.discount_percentage = Math.min(100, Math.max(0, Number(body.DiscountPercentage || 0)));
+    body.low_stock_threshold = Math.max(0, parseInt(body.LowStockThreshold || 5, 10));
+    body.translations = {
+      en: { name: body.ProductName, description: body.Description },
+      om: { name: body.ProductNameOromoo || body.ProductName, description: body.DescriptionOromoo || body.Description },
+    };
+  }
+
   const categoryId = parseInt(body.category_id, 10);
   const price = Number(body.price);
   const stock = parseInt(body.stock_quantity, 10);
@@ -51,30 +70,35 @@ async function createProduct(req, res) {
         .input('seller_id', sql.Int, req.user.user_id)
         .input('category_id', sql.Int, categoryId)
         .input('price', sql.Decimal(12, 2), price)
-        .input('item_condition', sql.NVarChar(20), condition)
+        .input('condition', sql.NVarChar(20), body.Condition || 'New')
         .input('stock', sql.Int, stock)
-        .input('lang', sql.NVarChar(5), originalLanguage)
+        .input('name', sql.NVarChar(255), original.name.trim())
+        .input('name_om', sql.NVarChar(255), body.translations.om.name.trim())
+        .input('description', sql.NVarChar(sql.MAX), original.description || null)
+        .input('description_om', sql.NVarChar(sql.MAX), body.translations.om.description || null)
+        .input('discount', sql.Decimal(5, 2), body.discount_percentage || 0)
+        .input('low_stock', sql.Int, body.low_stock_threshold || 5)
         .query(`INSERT INTO Products
-                  (seller_id, category_id, price, item_condition, stock_quantity, original_language)
-                OUTPUT INSERTED.product_id
-                VALUES (@seller_id, @category_id, @price, @item_condition, @stock, @lang)`);
+                  (SellerID, CategoryID, Price, Condition, StockQuantity, ProductName,
+                   ProductNameOromoo, Description, DescriptionOromoo, DiscountPercentage,
+                   LowStockThreshold, IsActive)
+                OUTPUT INSERTED.ProductID
+                VALUES (@seller_id, @category_id, @price, @condition, @stock, @name,
+                        @name_om, @description, @description_om, @discount, @low_stock, 1)`);
 
-      const productId = inserted.recordset[0].product_id;
-
-      for (const lang of LANGUAGES) {
-        const t = translations[lang];
-        if (!t || !t.name || !t.name.trim()) continue;
-
-        await new sql.Request(tx)
-          .input('product_id', sql.Int, productId)
-          .input('language', sql.NVarChar(5), lang)
-          .input('name', sql.NVarChar(200), t.name.trim().slice(0, 200))
-          .input('description', sql.NVarChar(sql.MAX), t.description ? String(t.description) : null)
-          .query(`INSERT INTO Product_Translations (product_id, language, name, description)
-                  VALUES (@product_id, @language, @name, @description)`);
-      }
+      const productId = inserted.recordset[0].ProductID;
 
       await tx.commit();
+
+      if (req.file) {
+        await pool
+          .request()
+          .input('product_id', sql.Int, productId)
+          .input('image_url', sql.NVarChar(500), `/uploads/${req.file.filename}`)
+          .input('sort_order', sql.Int, 0)
+          .query(`INSERT INTO Product_Images (product_id, image_url, sort_order)
+                  VALUES (@product_id, @image_url, @sort_order)`);
+      }
       res.status(201).json({ message: 'Product created', product_id: productId });
     } catch (err) {
       await tx.rollback();
@@ -88,43 +112,47 @@ async function createProduct(req, res) {
 
 // ---------- Public: list and search products (FR-039 to FR-045) ----------
 async function listProducts(req, res) {
-  const lang = LANGUAGES.includes(req.query.lang) ? req.query.lang : 'en';
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 12, 1), 50);
   const offset = (page - 1) * limit;
 
-  const where = ["p.status = 'active'"];
+  const where = ["p.IsActive = 1"];
   const request = (await getPool()).request();
-  request.input('lang', sql.NVarChar(5), lang);
 
   if (req.query.q && req.query.q.trim() !== '') {
     request.input('q', sql.NVarChar(200), `%${req.query.q.trim()}%`);
-    where.push('(o.name LIKE @q OR t.name LIKE @q)');
+    where.push('(p.ProductName LIKE @q OR p.ProductNameOromoo LIKE @q OR p.Description LIKE @q)');
   }
   const categoryId = parseInt(req.query.category_id, 10);
   if (Number.isInteger(categoryId)) {
     request.input('category_id', sql.Int, categoryId);
-    where.push('p.category_id = @category_id');
+    where.push('p.CategoryID = @category_id');
   }
   const minPrice = Number(req.query.min_price);
   if (req.query.min_price && minPrice >= 0) {
     request.input('min_price', sql.Decimal(12, 2), minPrice);
-    where.push('p.price >= @min_price');
+    where.push('p.Price >= @min_price');
   }
   const maxPrice = Number(req.query.max_price);
   if (req.query.max_price && maxPrice >= 0) {
     request.input('max_price', sql.Decimal(12, 2), maxPrice);
-    where.push('p.price <= @max_price');
+    where.push('p.Price <= @max_price');
   }
-  if (CONDITIONS.includes(req.query.condition)) {
+  if (req.query.condition) {
     request.input('condition', sql.NVarChar(20), req.query.condition);
-    where.push('p.item_condition = @condition');
+    where.push('p.Condition = @condition');
+  }
+  if (req.query.in_stock === 'true') {
+    where.push('p.StockQuantity > 0');
+  }
+  if (req.query.sale_only === 'true') {
+    where.push('ISNULL(p.DiscountPercentage, 0) > 0');
   }
 
   const sorts = {
-    price_asc: 'p.price ASC, p.product_id DESC',
-    price_desc: 'p.price DESC, p.product_id DESC',
-    newest: 'p.created_at DESC, p.product_id DESC',
+    price_asc: 'p.Price ASC, p.ProductID DESC',
+    price_desc: 'p.Price DESC, p.ProductID DESC',
+    newest: 'p.CreatedAt DESC, p.ProductID DESC',
   };
   const orderBy = sorts[req.query.sort] || sorts.newest;
 
@@ -133,28 +161,25 @@ async function listProducts(req, res) {
 
   try {
     const result = await request.query(`
-      SELECT p.product_id,
-             COALESCE(t.name, o.name) AS name,
-             CASE WHEN t.name IS NOT NULL THEN @lang ELSE p.original_language END AS shown_language,
-             p.price,
-             p.item_condition,
-             p.stock_quantity,
-             p.category_id,
-             COALESCE(ct.name, ce.name) AS category_name,
-             u.full_name AS seller_name,
-             (SELECT TOP 1 i.image_url FROM Product_Images i
-               WHERE i.product_id = p.product_id ORDER BY i.sort_order, i.image_id) AS main_image,
+      SELECT p.ProductID,
+             p.ProductName,
+             p.ProductNameOromoo,
+             p.Description,
+             p.DescriptionOromoo,
+             p.Price,
+             p.Condition,
+             p.StockQuantity,
+             ISNULL(p.DiscountPercentage, 0) AS DiscountPercentage,
+             ISNULL(p.LowStockThreshold, 5) AS LowStockThreshold,
+             p.CategoryID,
+             p.Rating,
+             p.ReviewCount,
+             p.SoldCount,
+             p.ImageURL,
+             u.FullName AS SellerName,
              COUNT(*) OVER() AS total_count
       FROM Products p
-      JOIN Users u ON u.user_id = p.seller_id
-      JOIN Product_Translations o
-            ON o.product_id = p.product_id AND o.language = p.original_language
-      LEFT JOIN Product_Translations t
-            ON t.product_id = p.product_id AND t.language = @lang
-      LEFT JOIN Category_Translations ct
-            ON ct.category_id = p.category_id AND ct.language = @lang
-      LEFT JOIN Category_Translations ce
-            ON ce.category_id = p.category_id AND ce.language = 'en'
+      JOIN Users u ON u.UserID = p.SellerID
       WHERE ${where.join(' AND ')}
       ORDER BY ${orderBy}
       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
@@ -180,49 +205,22 @@ async function getProduct(req, res) {
   if (!Number.isInteger(id)) {
     return res.status(400).json({ error: 'Invalid product id' });
   }
-  const lang = LANGUAGES.includes(req.query.lang) ? req.query.lang : 'en';
-
   try {
     const pool = await getPool();
 
     const product = await pool
       .request()
       .input('id', sql.Int, id)
-      .query(`SELECT p.product_id, p.price, p.item_condition, p.stock_quantity,
-                     p.original_language, p.category_id, p.status,
-                     u.user_id AS seller_id, u.full_name AS seller_name
+      .query(`SELECT p.*, u.FullName AS SellerName
               FROM Products p
-              JOIN Users u ON u.user_id = p.seller_id
-              WHERE p.product_id = @id AND p.status = 'active'`);
+              JOIN Users u ON u.UserID = p.SellerID
+              WHERE p.ProductID = @id AND p.IsActive = 1`);
 
     if (product.recordset.length === 0) {
       return res.status(404).json({ error: 'Product not found' });
     }
     const p = product.recordset[0];
-
-    const trans = await pool
-      .request()
-      .input('id', sql.Int, id)
-      .query('SELECT language, name, description FROM Product_Translations WHERE product_id = @id');
-
-    const images = await pool
-      .request()
-      .input('id', sql.Int, id)
-      .query('SELECT image_url FROM Product_Images WHERE product_id = @id ORDER BY sort_order, image_id');
-
-    // show the requested language, or the original one (FR-022)
-    const wanted = trans.recordset.find((t) => t.language === lang);
-    const original = trans.recordset.find((t) => t.language === p.original_language);
-    const shown = wanted || original;
-
-    res.json({
-      ...p,
-      name: shown.name,
-      description: shown.description,
-      shown_language: shown.language,
-      available_languages: trans.recordset.map((t) => t.language),
-      images: images.recordset.map((i) => i.image_url),
-    });
+    res.json({ product: p });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

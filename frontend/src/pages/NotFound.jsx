@@ -5,7 +5,7 @@ function NotFound() {
     <div className="not-found-page">
       <h1>404</h1>
       <h2>Page Not Found</h2>
-      <p>The page you're looking for doesn't exist.</p>
+      <p>The page you&apos;re looking for doesn&apos;t exist.</p>
       <Link to="/">Go back home</Link>
     </div>
   )

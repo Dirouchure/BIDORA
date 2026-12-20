@@ -16,9 +16,9 @@ async function ownProduct(req, res, next) {
     const r = await pool
       .request()
       .input('id', sql.Int, id)
-      .query(`SELECT product_id, seller_id, original_language, status
+      .query(`SELECT ProductID AS product_id, SellerID AS seller_id, ProductName, IsActive AS status
               FROM Products
-              WHERE product_id = @id AND status <> 'removed'`);
+              WHERE ProductID = @id AND IsActive = 1`);
     const product = r.recordset[0];
     if (!product) {
       return res.status(404).json({ error: 'Product not found' });
@@ -44,20 +44,25 @@ async function myProducts(req, res) {
       .input('seller_id', sql.Int, req.user.user_id)
       .input('lang', sql.NVarChar(5), lang)
       .query(`
-        SELECT p.product_id,
-               COALESCE(t.name, o.name) AS name,
-               p.price, p.item_condition, p.stock_quantity,
-               p.status, p.category_id, p.created_at,
-               (SELECT TOP 1 i.image_url FROM Product_Images i
-                 WHERE i.product_id = p.product_id
-                 ORDER BY i.sort_order, i.image_id) AS main_image
+        SELECT p.ProductID,
+               p.ProductID AS ProductID,
+               p.ProductName AS name,
+               p.ProductName AS ProductName,
+               p.ProductNameOromoo,
+               p.Description,
+               p.DescriptionOromoo,
+               p.Price,
+               p.Condition,
+               p.StockQuantity,
+               ISNULL(p.DiscountPercentage, 0) AS DiscountPercentage,
+               ISNULL(p.LowStockThreshold, 5) AS LowStockThreshold,
+               p.IsActive AS status, p.CategoryID, p.CreatedAt,
+               p.SoldCount,
+               p.Rating,
+               p.ImageURL
         FROM Products p
-        JOIN Product_Translations o
-              ON o.product_id = p.product_id AND o.language = p.original_language
-        LEFT JOIN Product_Translations t
-              ON t.product_id = p.product_id AND t.language = @lang
-        WHERE p.seller_id = @seller_id AND p.status <> 'removed'
-        ORDER BY p.created_at DESC, p.product_id DESC
+        WHERE p.SellerID = @seller_id AND p.IsActive = 1
+        ORDER BY p.CreatedAt DESC, p.ProductID DESC
       `);
     res.json({ products: result.recordset });
   } catch (err) {
@@ -71,8 +76,47 @@ async function updateProduct(req, res) {
   const body = req.body || {};
   const id = req.product.product_id;
 
+  if (body.ProductName !== undefined) {
+    body.translations = body.translations || {};
+    body.translations.en = {
+      name: body.ProductName,
+      description: body.Description,
+    };
+    if (body.ProductNameOromoo !== undefined) {
+      body.translations.om = {
+        name: body.ProductNameOromoo,
+        description: body.DescriptionOromoo,
+      };
+    }
+  }
+  if (body.Price !== undefined) body.price = body.Price;
+  if (body.StockQuantity !== undefined) body.stock_quantity = body.StockQuantity;
+  if (body.CategoryID !== undefined) body.category_id = body.CategoryID;
+  if (body.DiscountPercentage !== undefined) body.DiscountPercentage = body.DiscountPercentage;
+  if (body.Condition !== undefined) {
+    const condition = String(body.Condition).toLower();
+    body.item_condition = condition.includes('used') ? 'used' : condition.includes('refurb') ? 'refurbished' : 'new';
+  }
+
   const sets = [];
   const inputs = [];
+
+  if (body.ProductName !== undefined) {
+    inputs.push(['name', sql.NVarChar(255), body.ProductName.trim()]);
+    sets.push('ProductName = @name');
+  }
+  if (body.ProductNameOromoo !== undefined) {
+    inputs.push(['name_om', sql.NVarChar(255), body.ProductNameOromoo.trim()]);
+    sets.push('ProductNameOromoo = @name_om');
+  }
+  if (body.Description !== undefined) {
+    inputs.push(['description', sql.NVarChar(sql.MAX), body.Description]);
+    sets.push('Description = @description');
+  }
+  if (body.DescriptionOromoo !== undefined) {
+    inputs.push(['description_om', sql.NVarChar(sql.MAX), body.DescriptionOromoo]);
+    sets.push('DescriptionOromoo = @description_om');
+  }
 
   if (body.price !== undefined) {
     const price = Number(body.price);
@@ -80,7 +124,7 @@ async function updateProduct(req, res) {
       return res.status(400).json({ error: 'price must be a number greater than 0 (ETB)' });
     }
     inputs.push(['price', sql.Decimal(12, 2), price]);
-    sets.push('price = @price');
+    sets.push('Price = @price');
   }
   if (body.stock_quantity !== undefined) {
     const stock = parseInt(body.stock_quantity, 10);
@@ -88,21 +132,37 @@ async function updateProduct(req, res) {
       return res.status(400).json({ error: 'stock_quantity must be 0 or more' });
     }
     inputs.push(['stock', sql.Int, stock]);
-    sets.push('stock_quantity = @stock');
+    sets.push('StockQuantity = @stock');
+  }
+  if (body.DiscountPercentage !== undefined) {
+    const discount = Math.min(100, Math.max(0, Number(body.DiscountPercentage)));
+    if (!Number.isFinite(discount)) {
+      return res.status(400).json({ error: 'DiscountPercentage must be a number between 0 and 100' });
+    }
+    inputs.push(['discount', sql.Decimal(5, 2), discount]);
+    sets.push('DiscountPercentage = @discount');
+  }
+  if (body.LowStockThreshold !== undefined) {
+    const threshold = parseInt(body.LowStockThreshold, 10);
+    if (!Number.isInteger(threshold) || threshold < 0) {
+      return res.status(400).json({ error: 'LowStockThreshold must be 0 or more' });
+    }
+    inputs.push(['low_stock', sql.Int, threshold]);
+    sets.push('LowStockThreshold = @low_stock');
   }
   if (body.item_condition !== undefined) {
     if (!CONDITIONS.includes(body.item_condition)) {
       return res.status(400).json({ error: 'item_condition must be new, used or refurbished' });
     }
     inputs.push(['condition', sql.NVarChar(20), body.item_condition]);
-    sets.push('item_condition = @condition');
+    sets.push('Condition = @condition');
   }
   if (body.status !== undefined) {
     if (!['active', 'inactive'].includes(body.status)) {
       return res.status(400).json({ error: 'status must be active or inactive' });
     }
-    inputs.push(['status', sql.NVarChar(20), body.status]);
-    sets.push('status = @status');
+    inputs.push(['status', sql.Bit, body.status === 'active']);
+    sets.push('IsActive = @status');
   }
   let categoryId = null;
   if (body.category_id !== undefined) {
@@ -111,13 +171,11 @@ async function updateProduct(req, res) {
       return res.status(400).json({ error: 'category_id is not valid' });
     }
     inputs.push(['category_id', sql.Int, categoryId]);
-    sets.push('category_id = @category_id');
+    sets.push('CategoryID = @category_id');
   }
 
   const translations = body.translations || {};
-  const changedLangs = LANGUAGES.filter(
-    (l) => translations[l] && translations[l].name && translations[l].name.trim()
-  );
+  const changedLangs = [];
 
   if (sets.length === 0 && changedLangs.length === 0) {
     return res.status(400).json({ error: 'Nothing to update' });
@@ -130,7 +188,7 @@ async function updateProduct(req, res) {
       const cat = await pool
         .request()
         .input('cid', sql.Int, categoryId)
-        .query('SELECT 1 AS ok FROM Categories WHERE category_id = @cid AND is_active = 1');
+        .query('SELECT 1 AS ok FROM Categories WHERE CategoryID = @cid AND IsActive = 1');
       if (cat.recordset.length === 0) {
         return res.status(400).json({ error: 'Category does not exist' });
       }
@@ -142,7 +200,7 @@ async function updateProduct(req, res) {
       if (sets.length > 0) {
         const r = new sql.Request(tx).input('id', sql.Int, id);
         inputs.forEach(([name, type, value]) => r.input(name, type, value));
-        await r.query(`UPDATE Products SET ${sets.join(', ')} WHERE product_id = @id`);
+        await r.query(`UPDATE Products SET ${sets.join(', ')} WHERE ProductID = @id`);
       }
 
       for (const lang of changedLangs) {
@@ -163,6 +221,17 @@ async function updateProduct(req, res) {
       }
 
       await tx.commit();
+
+      if (req.file) {
+        await pool
+          .request()
+          .input('product_id', sql.Int, id)
+          .input('image_url', sql.NVarChar(500), `/uploads/${req.file.filename}`)
+          .input('sort_order', sql.Int, 0)
+          .query(`DELETE FROM Product_Images WHERE ProductID = @product_id;
+                  INSERT INTO Product_Images (ProductID, ImageURL, sort_order)
+                  VALUES (@product_id, @image_url, @sort_order)`);
+      }
       res.json({ message: 'Product updated', product_id: id });
     } catch (err) {
       await tx.rollback();
@@ -181,7 +250,7 @@ async function deactivateProduct(req, res) {
     await pool
       .request()
       .input('id', sql.Int, req.product.product_id)
-      .query("UPDATE Products SET status = 'inactive' WHERE product_id = @id");
+      .query("UPDATE Products SET IsActive = 0 WHERE ProductID = @id");
     res.json({ message: 'Product deactivated', product_id: req.product.product_id });
   } catch (err) {
     console.error(err);
@@ -205,7 +274,7 @@ async function addImages(req, res) {
       .request()
       .input('id', sql.Int, id)
       .query(`SELECT COUNT(*) AS n, ISNULL(MAX(sort_order), -1) AS max_order
-              FROM Product_Images WHERE product_id = @id`);
+              FROM Product_Images WHERE ProductID = @id`);
     const { n, max_order } = count.recordset[0];
 
     if (n + files.length > MAX_IMAGES) {
@@ -222,7 +291,7 @@ async function addImages(req, res) {
         .input('product_id', sql.Int, id)
         .input('image_url', sql.NVarChar(500), url)
         .input('sort_order', sql.Int, order++)
-        .query(`INSERT INTO Product_Images (product_id, image_url, sort_order)
+        .query(`INSERT INTO Product_Images (ProductID, ImageURL, sort_order)
                 VALUES (@product_id, @image_url, @sort_order)`);
       urls.push(url);
     }

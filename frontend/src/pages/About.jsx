@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
-import { useLanguage } from '../contexts/LanguageContext'
 import './About.css'
 
 function About() {
-  const { t } = useLanguage()
   return (
     <div className="about-page">
       {/* Hero Section */}
@@ -11,7 +9,7 @@ function About() {
         <div className="hero-content">
           <div className="hero-badge">
             <span className="badge-icon">🛍️</span>
-            <span className="badge-text">Ethiopia's #1 Marketplace</span>
+            <span className="badge-text">Ethiopia&apos;s #1 Marketplace</span>
           </div>
           <h1 className="hero-title">
             Welcome to <span className="brand-gradient">BIDORA</span>

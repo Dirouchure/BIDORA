@@ -32,7 +32,7 @@ async function register(req, res) {
     const existing = await pool
       .request()
       .input('email', sql.NVarChar(255), cleanEmail)
-      .query('SELECT user_id FROM Users WHERE email = @email');
+      .query('SELECT UserID AS user_id FROM Users WHERE Email = @email');
     if (existing.recordset.length > 0) {
       return res.status(409).json({ error: 'This email is already registered' });
     }
@@ -48,17 +48,13 @@ async function register(req, res) {
         .input('phone', sql.NVarChar(20), cleanPhone)
         .input('password_hash', sql.NVarChar(255), passwordHash)
         .input('language', sql.NVarChar(5), language)
-        .query(`INSERT INTO Users (full_name, email, phone, password_hash, preferred_language)
-                OUTPUT INSERTED.user_id
-                VALUES (@full_name, @email, @phone, @password_hash, @language)`);
-
-      const userId = inserted.recordset[0].user_id;
-
-      await new sql.Request(tx)
-        .input('user_id', sql.Int, userId)
         .input('role_name', sql.NVarChar(50), userRole)
-        .query(`INSERT INTO User_Roles (user_id, role_id)
-                SELECT @user_id, role_id FROM Roles WHERE role_name = @role_name`);
+        .query(`DECLARE @roleId INT = (SELECT RoleID FROM Roles WHERE RoleName = @role_name);
+                INSERT INTO Users (FullName, Email, PhoneNumber, PasswordHash, PreferredLanguage, RoleID, IsActive)
+                OUTPUT INSERTED.UserID
+                VALUES (@full_name, @email, @phone, @password_hash, @language, @roleId, 1)`);
+
+      const userId = inserted.recordset[0].UserID;
 
       await tx.commit();
       res.status(201).json({ message: 'Registration successful', user_id: userId, role: userRole });
@@ -86,7 +82,7 @@ async function login(req, res) {
     const result = await pool
       .request()
       .input('email', sql.NVarChar(255), email.trim().toLowerCase())
-      .query('SELECT user_id, full_name, email, password_hash, preferred_language, status FROM Users WHERE email = @email');
+      .query('SELECT UserID AS user_id, FullName AS full_name, Email AS email, PasswordHash AS password_hash, PreferredLanguage AS preferred_language, IsActive AS status FROM Users WHERE Email = @email');
 
     const user = result.recordset[0];
     // same message for wrong email or wrong password, so attackers learn nothing
@@ -96,17 +92,18 @@ async function login(req, res) {
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return invalid();
 
-    if (user.status !== 'active') {
+    if (!user.status) {
       return res.status(403).json({ error: 'This account is not active' });
     }
 
     const rolesResult = await pool
       .request()
       .input('user_id', sql.Int, user.user_id)
-      .query(`SELECT r.role_name FROM User_Roles ur
-              JOIN Roles r ON r.role_id = ur.role_id
-              WHERE ur.user_id = @user_id`);
-    const roles = rolesResult.recordset.map((r) => r.role_name);
+      .query(`SELECT r.RoleName AS role_name
+              FROM Users u
+              JOIN Roles r ON r.RoleID = u.RoleID
+              WHERE u.UserID = @user_id`);
+    const roles = rolesResult.recordset.map((r) => r.role_name).filter(Boolean);
 
     const token = jwt.sign({ user_id: user.user_id, roles }, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -116,9 +113,12 @@ async function login(req, res) {
       token,
       user: {
         user_id: user.user_id,
+        userId: user.user_id,
         full_name: user.full_name,
+        fullName: user.full_name,
         email: user.email,
         preferred_language: user.preferred_language,
+        role: roles[0] || 'buyer',
         roles,
       },
     });
@@ -128,4 +128,83 @@ async function login(req, res) {
   }
 }
 
-module.exports = { register, login };
+async function getCurrentUser(req, res) {
+  try {
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('user_id', sql.Int, req.user.user_id)
+      .query(`SELECT UserID AS user_id, FullName AS full_name, Email AS email,
+                     PhoneNumber AS phone, PreferredLanguage AS preferred_language, IsActive AS status
+              FROM Users WHERE UserID = @user_id`);
+    const user = result.recordset[0];
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    res.json({
+      user: {
+        user_id: user.user_id,
+        userId: user.user_id,
+        full_name: user.full_name,
+        fullName: user.full_name,
+        email: user.email,
+        phone: user.phone,
+        phoneNumber: user.phone,
+        preferred_language: user.preferred_language,
+        role: req.user.roles[0] || 'buyer',
+        roles: req.user.roles,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+}
+
+async function becomeSeller(req, res) {
+  try {
+    const pool = await getPool();
+    await pool
+      .request()
+      .input('user_id', sql.Int, req.user.user_id)
+      .query(`DECLARE @sellerRoleID INT = (SELECT RoleID FROM Roles WHERE RoleName = 'seller');
+              UPDATE Users SET RoleID = @sellerRoleID WHERE UserID = @user_id`);
+
+    const rolesResult = await pool
+      .request()
+      .input('user_id', sql.Int, req.user.user_id)
+      .query(`SELECT r.RoleName AS role_name
+              FROM Users u JOIN Roles r ON r.RoleID = u.RoleID
+              WHERE u.UserID = @user_id`);
+    const roles = rolesResult.recordset.map((r) => r.role_name);
+    const token = jwt.sign({ user_id: req.user.user_id, roles }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    });
+
+    const userResult = await pool
+      .request()
+      .input('user_id', sql.Int, req.user.user_id)
+      .query(`SELECT UserID AS user_id, FullName AS full_name, Email AS email,
+                     PreferredLanguage AS preferred_language, IsActive AS status
+              FROM Users WHERE UserID = @user_id`);
+    const user = userResult.recordset[0];
+
+    res.json({
+      token,
+      user: {
+        user_id: user.user_id,
+        userId: user.user_id,
+        full_name: user.full_name,
+        fullName: user.full_name,
+        email: user.email,
+        preferred_language: user.preferred_language,
+        role: roles.includes('seller') ? 'seller' : roles[0] || 'buyer',
+        roles,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+}
+
+module.exports = { register, login, getCurrentUser, becomeSeller };

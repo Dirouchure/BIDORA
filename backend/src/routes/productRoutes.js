@@ -17,8 +17,8 @@ router.get('/', listProducts);
 router.get('/mine', ...seller, myProducts); // must stay above '/:id'
 router.get('/:id', getProduct);
 
-router.post('/', ...seller, createProduct);
-router.put('/:id', ...seller, ownProduct, updateProduct);
+router.post('/', ...seller, upload.single('image'), createProduct);
+router.put('/:id', ...seller, ownProduct, upload.single('image'), updateProduct);
 router.delete('/:id', ...seller, ownProduct, deactivateProduct);
 router.post('/:id/images', ...seller, ownProduct, upload.array('images', 5), addImages);
 

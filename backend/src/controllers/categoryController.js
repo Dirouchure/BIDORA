@@ -11,15 +11,11 @@ async function listCategories(req, res) {
       .request()
       .input('lang', sql.NVarChar(5), lang)
       .query(`
-        SELECT c.category_id,
-               COALESCE(t.name, e.name) AS name
+        SELECT c.CategoryID AS category_id,
+               COALESCE(c.CategoryName, c.CategoryName) AS name
         FROM Categories c
-        LEFT JOIN Category_Translations t
-               ON t.category_id = c.category_id AND t.language = @lang
-        LEFT JOIN Category_Translations e
-               ON e.category_id = c.category_id AND e.language = 'en'
-        WHERE c.is_active = 1
-        ORDER BY c.category_id
+        WHERE c.IsActive = 1 AND c.CategoryID <= 5
+        ORDER BY c.CategoryID
       `);
     res.json({ categories: result.recordset });
   } catch (err) {

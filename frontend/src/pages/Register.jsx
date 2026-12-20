@@ -23,7 +23,7 @@ function Register() {
 
   const checkPasswordStrength = (password) => {
     if (password.length === 0) return ''
-    if (password.length < 6) return 'weak'
+    if (password.length < 8) return 'weak'
     if (password.length < 10) return 'medium'
     if (password.length >= 10 && /[A-Z]/.test(password) && /[0-9]/.test(password)) return 'strong'
     return 'medium'
@@ -52,8 +52,8 @@ function Register() {
       return
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters')
       return
     }
 
@@ -65,7 +65,8 @@ function Register() {
     setLoading(true)
 
     try {
-      const { confirmPassword, ...registerData } = formData
+      const registerData = { ...formData }
+      delete registerData.confirmPassword
       const response = await authService.register(registerData)
       
       console.log('✅ Registration successful:', response)
@@ -182,7 +183,7 @@ function Register() {
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
                 required
                 disabled={loading}
                 minLength={6}

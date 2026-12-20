@@ -36,7 +36,23 @@ const cleanParams = (params = {}) => {
 
 const productService = {
   async getAllProducts(params = {}) {
-    const response = await api.get('/products', { params: cleanParams(params) })
+    const sortMap = {
+      'price-low': 'price_asc',
+      'price-high': 'price_desc',
+      popular: 'newest',
+      rating: 'newest',
+    }
+    const apiParams = {
+      q: params.search,
+      category_id: params.category,
+      condition: params.condition,
+      sort: sortMap[params.sortBy] || params.sortBy,
+      min_price: params.minPrice,
+      max_price: params.maxPrice,
+      in_stock: params.inStock ? 'true' : undefined,
+      sale_only: params.saleOnly ? 'true' : undefined,
+    }
+    const response = await api.get('/products', { params: cleanParams(apiParams) })
     return response.data
   },
 
@@ -78,8 +94,8 @@ const productService = {
     return response.data
   },
 
-  async getSellerProducts(sellerId) {
-    const response = await api.get(`/products/seller/${sellerId}`)
+  async getSellerProducts() {
+    const response = await api.get('/products/mine')
     return response.data
   }
 }

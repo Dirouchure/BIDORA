@@ -23,6 +23,7 @@ import Dashboard from '../pages/Dashboard'
 import NotFound from '../pages/NotFound'
 import MainLayout from '../layouts/MainLayout'
 import AuthLayout from '../layouts/AuthLayout'
+import ProtectedRoute from '../components/ProtectedRoute'
 
 function AppRoutes() {
   return (
@@ -35,21 +36,21 @@ function AppRoutes() {
         <Route path="/auctions" element={<Auctions />} />
         <Route path="/live-shopping" element={<LiveShopping />} />
         <Route path="/live-shopping/:id" element={<LiveShoppingSession />} />
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/orders" element={<Orders />} />
-        <Route path="/add-product" element={<AddProduct />} />
-        <Route path="/messages" element={<Messages />} />
-        <Route path="/notifications" element={<Notifications />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/delivery" element={<DeliveryDashboard />} />
+        <Route path="/cart" element={<ProtectedRoute requiredRole="buyer"><Cart /></ProtectedRoute>} />
+        <Route path="/checkout" element={<ProtectedRoute requiredRole="buyer"><Checkout /></ProtectedRoute>} />
+        <Route path="/orders" element={<ProtectedRoute requiredRole="buyer"><Orders /></ProtectedRoute>} />
+        <Route path="/add-product" element={<ProtectedRoute requiredRole="seller"><AddProduct /></ProtectedRoute>} />
+        <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/delivery" element={<ProtectedRoute requiredRole="delivery_provider"><DeliveryDashboard /></ProtectedRoute>} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/seller/dashboard" element={<Dashboard />} />
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/products" element={<Dashboard />} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/seller/dashboard" element={<ProtectedRoute requiredRole="seller"><Dashboard /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/products" element={<ProtectedRoute requiredRole="admin"><Dashboard /></ProtectedRoute>} />
       </Route>
 
       {/* Auth routes with auth layout */}

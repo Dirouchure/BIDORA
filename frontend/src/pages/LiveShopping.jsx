@@ -34,8 +34,8 @@ function LiveShopping() {
   }, [])
 
   useEffect(() => {
-    if (!isSeller || !user?.userId) return
-    productService.getSellerProducts(user.userId)
+    if (!isSeller) return
+    productService.getSellerProducts()
       .then((result) => setSellerProducts(result.products || []))
       .catch((err) => setError(err.response?.data?.error || 'Could not load your products for the session.'))
   }, [isSeller, user])

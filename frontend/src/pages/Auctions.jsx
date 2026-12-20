@@ -10,7 +10,6 @@ function Auctions() {
   const user = authService.getUser()
   const isAuthenticated = authService.isAuthenticated()
   const isSellerOrAdmin = user?.role === 'seller' || user?.role === 'admin'
-  const userId = user?.userId || user?.UserID
 
   const [auctions, setAuctions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -96,7 +95,7 @@ function Auctions() {
     try {
       const res = user?.role === 'admin'
         ? await productService.getAllProducts()
-        : await productService.getSellerProducts(userId)
+        : await productService.getSellerProducts()
       setMyProducts(res.products || [])
     } catch {
       setMyProducts([])

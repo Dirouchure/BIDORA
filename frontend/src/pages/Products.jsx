@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext'
 import productService, { getProductImageUrl, getLocalizedProductField } from '../services/productService'
 import categoryService from '../services/categoryService'
 import cartService from '../services/cartService'
+import wishlistService from '../services/wishlistService'
 import Loader from '../components/Loader'
 
 const PAGE_SIZE = 12
@@ -20,6 +21,9 @@ function Products() {
   const [viewMode, setViewMode] = useState('grid') // grid, list
   const [showFilters, setShowFilters] = useState(true)
   const [cartNotification, setCartNotification] = useState(null)
+  const [wishlistIds, setWishlistIds] = useState(() => new Set(
+    JSON.parse(localStorage.getItem('wishlistIds') || '[]').map(Number)
+  ))
   const [currentPage, setCurrentPage] = useState(1)
   const [filters, setFilters] = useState({
     search: '',
@@ -27,12 +31,23 @@ function Products() {
     condition: '',
     sortBy: 'newest',
     minPrice: '',
-    maxPrice: ''
+    maxPrice: '',
+    inStock: false,
+    saleOnly: false
   })
   const [debouncedFilters, setDebouncedFilters] = useState(filters)
 
   useEffect(() => {
     categoryService.getCategoryOptions().then(setCategories)
+    if (localStorage.getItem('token')) {
+      wishlistService.list()
+        .then((result) => {
+          const ids = new Set((result.products || []).map((item) => Number(item.ProductID)))
+          setWishlistIds(ids)
+          localStorage.setItem('wishlistIds', JSON.stringify([...ids]))
+        })
+        .catch(() => {})
+    }
   }, [language])
 
   useEffect(() => {
@@ -111,6 +126,33 @@ function Products() {
     }
   }
 
+  const toggleWishlist = async (productId) => {
+    if (!localStorage.getItem('token')) {
+      setCartNotification('❌ Please login to use your wishlist')
+      setTimeout(() => setCartNotification(null), 3000)
+      return
+    }
+
+    const isSaved = wishlistIds.has(productId)
+    try {
+      if (isSaved) {
+        await wishlistService.remove(productId)
+      } else {
+        await wishlistService.add(productId)
+      }
+      const next = new Set(wishlistIds)
+      if (isSaved) next.delete(productId)
+      else next.add(productId)
+      setWishlistIds(next)
+      localStorage.setItem('wishlistIds', JSON.stringify([...next]))
+      setCartNotification(isSaved ? 'Removed from wishlist' : '✅ Added to wishlist')
+      setTimeout(() => setCartNotification(null), 2500)
+    } catch (err) {
+      setCartNotification(`❌ ${err.response?.data?.error || 'Could not update wishlist'}`)
+      setTimeout(() => setCartNotification(null), 3000)
+    }
+  }
+
   const handleSearchChange = (e) => {
     setFilters({ ...filters, search: e.target.value })
   }
@@ -130,7 +172,9 @@ function Products() {
       condition: '',
       sortBy: 'newest',
       minPrice: '',
-      maxPrice: ''
+      maxPrice: '',
+      inStock: false,
+      saleOnly: false
     }
     setFilters(empty)
     setDebouncedFilters(empty)
@@ -391,6 +435,30 @@ function Products() {
                 </select>
               </div>
 
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.6rem', fontWeight: '600' }}>
+                  ✓ Availability
+                </label>
+                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', minHeight: '44px', alignItems: 'center' }}>
+                  <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={filters.inStock}
+                      onChange={(e) => setFilters({ ...filters, inStock: e.target.checked })}
+                    />
+                    In stock only
+                  </label>
+                  <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={filters.saleOnly}
+                      onChange={(e) => setFilters({ ...filters, saleOnly: e.target.checked })}
+                    />
+                    On sale
+                  </label>
+                </div>
+              </div>
+
               {/* Price Range */}
               <div>
                 <label style={{
@@ -522,7 +590,7 @@ function Products() {
             <div style={{ fontSize: '6rem', marginBottom: '1.5rem', animation: 'bounce 2s infinite' }}>📦</div>
             <h2 style={{ marginBottom: '0.75rem', fontSize: '2rem' }}>No Products Found</h2>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '1.1rem' }}>
-              Try adjusting your search or filters to find what you're looking for
+              Try adjusting your search or filters to find what you&apos;re looking for
             </p>
             <button onClick={clearFilters} style={{ padding: '1rem 2.5rem', fontSize: '1.1rem' }}>
               🔄 Clear All Filters
@@ -595,6 +663,49 @@ function Products() {
                       <div style={{ fontSize: '5rem', filter: 'grayscale(100%)', opacity: 0.3 }}>📦</div>
                     )}
                     
+                    <button
+                      type="button"
+                      aria-label={wishlistIds.has(product.ProductID) ? 'Remove from wishlist' : 'Add to wishlist'}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        toggleWishlist(product.ProductID)
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: '12px',
+                        left: '12px',
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '50%',
+                        border: 'none',
+                        backgroundColor: wishlistIds.has(product.ProductID) ? '#ef4444' : 'rgba(255,255,255,0.95)',
+                        color: wishlistIds.has(product.ProductID) ? 'white' : '#ef4444',
+                        fontSize: '1.25rem',
+                        cursor: 'pointer',
+                        zIndex: 3,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                      }}
+                    >
+                      {wishlistIds.has(product.ProductID) ? '♥' : '♡'}
+                    </button>
+
+                    {Number(product.DiscountPercentage || 0) > 0 && (
+                      <div style={{
+                        position: 'absolute',
+                        bottom: '12px',
+                        left: '12px',
+                        backgroundColor: '#f59e0b',
+                        color: 'white',
+                        padding: '0.4rem 0.75rem',
+                        borderRadius: 'var(--radius-full)',
+                        fontWeight: '700',
+                        zIndex: 2
+                      }}>
+                        -{Number(product.DiscountPercentage)}%
+                      </div>
+                    )}
+
                     {/* Hover Overlay */}
                     <div style={{
                       position: 'absolute',

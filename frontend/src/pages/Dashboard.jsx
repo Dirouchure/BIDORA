@@ -41,6 +41,8 @@ function Dashboard() {
     StockQuantity: '',
     CategoryID: '',
     Condition: 'New',
+    DiscountPercentage: '0',
+    LowStockThreshold: '5',
     ImageFile: null
   })
   const [savingEdit, setSavingEdit] = useState(false)
@@ -87,7 +89,7 @@ function Dashboard() {
         setProducts(list)
         setTotalCatalogCount(list.length)
       } else if (activeRole === 'seller' && activeUserId) {
-        const res = await productService.getSellerProducts(activeUserId)
+        const res = await productService.getSellerProducts()
         setProducts(res.products || [])
       } else {
         const res = await productService.getAllProducts()
@@ -158,6 +160,8 @@ function Dashboard() {
       StockQuantity: product.StockQuantity ?? 0,
       CategoryID: product.CategoryID ?? '',
       Condition: product.Condition || 'New',
+      DiscountPercentage: product.DiscountPercentage ?? 0,
+      LowStockThreshold: product.LowStockThreshold ?? 5,
       ImageFile: null
     })
   }
@@ -191,6 +195,8 @@ function Dashboard() {
         formData.append('CategoryID', editForm.CategoryID)
       }
       formData.append('Condition', editForm.Condition)
+      formData.append('DiscountPercentage', editForm.DiscountPercentage)
+      formData.append('LowStockThreshold', editForm.LowStockThreshold)
       if (editForm.ImageFile) {
         formData.append('image', editForm.ImageFile)
       }
@@ -546,6 +552,11 @@ function Dashboard() {
                             <span className={`badge ${stockQty > 0 ? 'success' : 'danger'}`}>
                               {stockQty > 0 ? `${stockQty} in stock` : 'Out of stock'}
                             </span>
+                            {stockQty > 0 && stockQty <= Number(product.LowStockThreshold ?? 5) && (
+                              <div style={{ color: '#b45309', fontSize: '0.78rem', marginTop: '0.35rem', fontWeight: '700' }}>
+                                ⚠ Low stock
+                              </div>
+                            )}
                           </td>
                           <td style={{ padding: '0.85rem 0.75rem' }}>{product.SoldCount || 0}</td>
                           <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>

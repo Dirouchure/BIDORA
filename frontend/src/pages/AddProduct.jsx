@@ -9,6 +9,7 @@ function AddProduct() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [imagePreview, setImagePreview] = useState(null)
+  const [bulkLoading, setBulkLoading] = useState(false)
   
   const [formData, setFormData] = useState({
     ProductName: '',
@@ -19,6 +20,8 @@ function AddProduct() {
     StockQuantity: '',
     CategoryID: '',
     Condition: 'New',
+    DiscountPercentage: '0',
+    LowStockThreshold: '5',
     ImageFile: null
   })
 
@@ -109,6 +112,8 @@ function AddProduct() {
       data.append('StockQuantity', formData.StockQuantity)
       data.append('CategoryID', formData.CategoryID)
       data.append('Condition', formData.Condition)
+      data.append('DiscountPercentage', formData.DiscountPercentage)
+      data.append('LowStockThreshold', formData.LowStockThreshold)
 
       if (formData.ImageFile) {
         data.append('image', formData.ImageFile)
@@ -127,6 +132,48 @@ function AddProduct() {
       setError(err.response?.data?.error || err.response?.data?.message || 'Failed to add product. Please try again.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleBulkUpload = async (event) => {
+    const file = event.target.files[0]
+    if (!file) return
+
+    try {
+      setBulkLoading(true)
+      setError('')
+      const text = await file.text()
+      const lines = text.split(/\r?\n/).filter((line) => line.trim())
+      if (lines.length < 2) throw new Error('CSV must contain a header and at least one product')
+
+      const headers = lines[0].split(',').map((value) => value.trim())
+      let created = 0
+      for (const line of lines.slice(1)) {
+        const values = line.match(/("([^"]|"")*"|[^,]+)/g)?.map((value) => value.replace(/^"|"$/g, '').replace(/""/g, '"')) || []
+        const row = Object.fromEntries(headers.map((header, index) => [header, values[index] || '']))
+        if (!row.name || !row.price || !row.category_id) continue
+
+        const data = new FormData()
+        data.append('ProductName', row.name)
+        data.append('ProductNameOromoo', row.name_oromoo || row.name)
+        data.append('Description', row.description || '')
+        data.append('DescriptionOromoo', row.description_oromoo || row.description || '')
+        data.append('Price', row.price)
+        data.append('StockQuantity', row.stock || '0')
+        data.append('CategoryID', row.category_id)
+        data.append('Condition', row.condition || 'New')
+        data.append('DiscountPercentage', row.discount || '0')
+        data.append('LowStockThreshold', row.low_stock_threshold || '5')
+        await productService.createProduct(data)
+        created += 1
+      }
+      setSuccess(`✅ Bulk upload created ${created} product${created === 1 ? '' : 's'}`)
+      if (created > 0) setTimeout(() => navigate('/dashboard'), 1200)
+    } catch (err) {
+      setError(err.response?.data?.error || err.message || 'Bulk upload failed')
+    } finally {
+      setBulkLoading(false)
+      event.target.value = ''
     }
   }
 
@@ -161,6 +208,19 @@ function AddProduct() {
           <p style={{ fontSize: '1.2rem', opacity: 0.95 }}>
             List your product and start selling to thousands of customers
           </p>
+        </div>
+
+        <div className="card" style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <strong>Bulk CSV Upload</strong>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
+              Headers: name, name_oromoo, description, price, stock, category_id, condition, discount
+            </div>
+          </div>
+          <label className="outline" style={{ padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', cursor: bulkLoading ? 'wait' : 'pointer' }}>
+            {bulkLoading ? 'Uploading...' : '📄 Choose CSV'}
+            <input type="file" accept=".csv,text/csv" onChange={handleBulkUpload} disabled={bulkLoading} style={{ display: 'none' }} />
+          </label>
         </div>
 
         {/* Success Message */}
@@ -516,6 +576,36 @@ function AddProduct() {
                     border: '2px solid var(--gray-300)',
                     transition: 'all 0.3s ease'
                   }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.6rem', fontWeight: '600' }}>
+                  Discount Percentage
+                </label>
+                <input
+                  type="number"
+                  name="DiscountPercentage"
+                  value={formData.DiscountPercentage}
+                  onChange={handleInputChange}
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  style={{ width: '100%', padding: '0.875rem 1rem', borderRadius: 'var(--radius-md)', border: '2px solid var(--gray-300)' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.6rem', fontWeight: '600' }}>
+                  Low Stock Alert Threshold
+                </label>
+                <input
+                  type="number"
+                  name="LowStockThreshold"
+                  value={formData.LowStockThreshold}
+                  onChange={handleInputChange}
+                  min="0"
+                  style={{ width: '100%', padding: '0.875rem 1rem', borderRadius: 'var(--radius-md)', border: '2px solid var(--gray-300)' }}
                 />
               </div>
 

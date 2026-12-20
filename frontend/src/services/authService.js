@@ -12,7 +12,14 @@ const authService = {
     }
 
     if (user) {
-      localStorage.setItem('user', JSON.stringify(user))
+      const roles = Array.isArray(user.roles) ? user.roles : []
+      localStorage.setItem('user', JSON.stringify({
+        ...user,
+        roles,
+        role: user.role || roles[0] || 'buyer',
+        userId: user.userId || user.user_id,
+        fullName: user.fullName || user.full_name
+      }))
     }
 
     return response.data
@@ -76,7 +83,20 @@ const authService = {
 
   getUser() {
     const user = localStorage.getItem('user')
-    return user ? JSON.parse(user) : null
+    if (!user) return null
+
+    try {
+      const parsed = JSON.parse(user)
+      const roles = Array.isArray(parsed.roles) ? parsed.roles : []
+      return {
+        ...parsed,
+        roles,
+        role: parsed.role || roles[0] || 'buyer'
+      }
+    } catch {
+      localStorage.removeItem('user')
+      return null
+    }
   }
 }
 

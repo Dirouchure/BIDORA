@@ -38,15 +38,15 @@ function Login() {
 
     try {
       const response = await authService.login(formData.email, formData.password)
-      console.log('✅ Login successful:', response)
-      
       // Store remember me preference
       if (rememberMe) {
         localStorage.setItem('rememberMe', 'true')
       }
       
       // Redirect to requested page or based on user role
-      const userRole = (response.data?.user?.role || response.user?.role || 'buyer').toLowerCase()
+      const user = response.user || response.data?.user
+      const roles = Array.isArray(user?.roles) ? user.roles : []
+      const userRole = (user?.role || roles[0] || 'buyer').toLowerCase()
 
       if (redirectTo && redirectTo.startsWith('/')) {
         navigate(redirectTo)

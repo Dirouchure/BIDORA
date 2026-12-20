@@ -131,7 +131,7 @@ function LiveShoppingSession() {
         {session.StreamURL ? (
           <p>
             <a href={session.StreamURL} target="_blank" rel="noreferrer">
-              Open seller's live stream
+              Open seller&apos;s live stream
             </a>
           </p>
         ) : (
